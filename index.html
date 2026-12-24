@@ -154,7 +154,7 @@
             const body = document.getElementById('table-body');
             body.addEventListener('paste', pasteNames);
             body.addEventListener('change', ({target}) => {
-                if (target.matches('.name-input')) target.value = cleanCellText(target.value);
+                if (target.matches('.name-input')) target.value = cleanName(target.value);
             });
             document.getElementById('table-body').addEventListener('input', function(event) {
                 if (event.target.matches('.day-input')) {
@@ -568,6 +568,17 @@
                 .replace(/[\t\r\n\u00a0]+/g, ' ').replace(/ +/g, ' ').trim();
         }
 
+        function cleanName(value) {
+            // Keep punctuation only when it joins parts of a name.
+            const words = value.normalize('NFC').replace(/[‐‑‒–—]/g, '-')
+                .match(/\p{L}[\p{L}\p{M}]*(?:[-'’]\p{L}[\p{L}\p{M}]*)*/gu);
+            return words ? words.join(' ') : '';
+        }
+
+        function exportValue(input) {
+            return input.matches('.name-input') ? cleanName(input.value) : cleanCellText(input.value);
+        }
+
         // Excel encloses multiline cells in quotes and doubles literal quotes.
         function parseNames(text) {
             const lines = text.replace(/\r\n?/g, '\n').split('\n');
@@ -582,7 +593,7 @@
                         i = end;
                     }
                 }
-                names.push(cleanCellText(value));
+                names.push(cleanName(value));
             }
             return names;
         }
@@ -612,7 +623,6 @@
         function importNames() {
             const namesText = document.getElementById('names-import').value;
             const names = parseNames(namesText).filter(Boolean);
-            
             if(names.length === 0) {
                 alert('Nu au fost găsite nume de importat.');
                 return;
@@ -693,7 +703,7 @@
                         // Skip the toggle buttons column headers
                         const input = cell.querySelector('input');
                         if(input) {
-                            rowData.push(cleanCellText(input.value));
+                            rowData.push(exportValue(input));
                         } else if(cell.querySelector('.day-toggle')) {
                             // For header cells with toggle, just use the day number
                             rowData.push(cell.textContent.trim().split('\n')[0]);
@@ -841,7 +851,7 @@
                 // Replace inputs with compact spans
                 const inputs = tableClone.querySelectorAll('input');
                 inputs.forEach(input => {
-                    const value = cleanCellText(input.value);
+                    const value = exportValue(input);
                     const span = document.createElement('span');
                     span.textContent = value;
                     span.style.display = 'block';
